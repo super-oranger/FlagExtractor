@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTF Flag Extractor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111315;
+      --panel: #1b1f23;
+      --panel-soft: #242a30;
+      --input: #0d1012;
+      --text: #f2f4f3;
+      --muted: #a9b2af;
+      --line: #363d43;
+      --accent: #ffcf5a;
+      --accent-2: #57d68d;
+      --accent-3: #78b7ff;
+      --danger: #ff8f8f;
+      font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    main {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      padding: 6px 10px;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      overflow: hidden;
+    }
+
+    .section {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child {
+      border-bottom: 0;
+    }
+
+    .head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    label,
+    .label {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    textarea,
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--input);
+      color: var(--text);
+      padding: 11px 12px;
+      font: 14px/1.5 Consolas, "JetBrains Mono", monospace;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 300px;
+      resize: vertical;
+    }
+
+    textarea:focus,
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 207, 90, 0.16);
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 9px 12px;
+      cursor: pointer;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #191101;
+    }
+
+    button.small {
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .ok {
+      color: var(--accent-2);
+    }
+
+    .warn {
+      color: var(--danger);
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .check {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #15191d;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .check input {
+      width: auto;
+    }
+
+    .result-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .result-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #15191d;
+      overflow: hidden;
+    }
+
+    .result-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .flag-text {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font: 15px/1.45 Consolas, "JetBrains Mono", monospace;
+    }
+
+    .flag-meta {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-family: Consolas, "JetBrains Mono", monospace;
+    }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .tools {
+      display: grid;
+      gap: 12px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #15191d;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 20px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 920px) {
+      body {
+        padding: 16px;
+      }
+
+      header,
+      .head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .layout,
+      .options,
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>CTF Flag Extractor</h1>
+        <p>从网页源码、日志、抓包内容或一大段乱码里提取 flag，并快速复制或计算 MD5。</p>
+      </div>
+      <span class="badge">离线可用 · 正则提取</span>
+    </header>
+
+    <div class="layout">
+      <section class="panel">
+        <div class="section">
+          <div class="head">
+            <label for="source">文本输入</label>
+            <span class="meta" id="sourceMeta">0 字符 · 0 行</span>
+          </div>
+          <textarea id="source" spellcheck="false" placeholder="粘贴题目输出、HTML 源码、日志、响应包或其它文本"></textarea>
+          <div class="row">
+            <button id="sample">填入示例</button>
+            <button id="clear">清空</button>
+            <button class="primary" id="copyFlags">复制全部结果</button>
+            <span class="meta" id="status">等待输入</span>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="head">
+            <div>
+              <div class="label">提取结果</div>
+              <p>默认匹配常见的 `flag{...}`、`ctf{...}`、`FLAG{...}` 等格式。</p>
+            </div>
+          </div>
+          <div class="result-list" id="resultList"></div>
+        </div>
+      </section>
+
+      <aside class="panel tools">
+        <div class="section">
+          <div class="label">匹配设置</div>
+          <div class="row">
+            <select id="preset">
+              <option value="common">常见 CTF 格式</option>
+              <option value="braces">所有 xxx{...}</option>
+              <option value="md5">32 位十六进制</option>
+              <option value="custom">自定义正则</option>
+            </select>
+          </div>
+          <div class="row">
+            <input id="customPattern" value="(?:flag|ctf|FLAG|CTF)\\{[^\\r\\n{}]{1,200}\\}" spellcheck="false">
+          </div>
+          <div class="options row">
+            <label class="check">
+              <input id="ignoreCase" type="checkbox" checked>
+              忽略大小写
+            </label>
+            <label class="check">
+              <input id="uniqueOnly" type="checkbox" checked>
+              结果去重
+            </label>
+            <label class="check">
+              <input id="urlDecode" type="checkbox" checked>
+              同时尝试 URL 解码
+            </label>
+            <label class="check">
+              <input id="htmlDecode" type="checkbox" checked>
+              同时尝试 HTML 解码
+            </label>
+            <label class="check">
+              <input id="base64Decode" type="checkbox" checked>
+              同时尝试 Base64 解码
+            </label>
+          </div>
+          <p class="hint">自定义正则会自动加全局匹配；需要捕获完整 flag 时，让整个表达式匹配完整结果。</p>
+        </div>
+
+        <div class="section">
+          <div class="label">统计</div>
+          <div class="stat-grid row">
+            <div class="stat">
+              <strong id="matchCount">0</strong>
+              <span class="meta">提取结果</span>
+            </div>
+            <div class="stat">
+              <strong id="lineCount">0</strong>
+              <span class="meta">文本行数</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="label">结果处理</div>
+          <div class="row">
+            <button id="copyMd5">复制结果的 MD5</button>
+          </div>
+          <p class="hint">如果题目要求提交结果的 MD5，可以先提取，再一键复制对应 MD5 列表。</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const source = document.querySelector("#source");
+    const sourceMeta = document.querySelector("#sourceMeta");
+    const status = document.querySelector("#status");
+    const resultList = document.querySelector("#resultList");
+    const preset = document.querySelector("#preset");
+    const customPattern = document.querySelector("#customPattern");
+    const ignoreCase = document.querySelector("#ignoreCase");
+    const uniqueOnly = document.querySelector("#uniqueOnly");
+    const urlDecode = document.querySelector("#urlDecode");
+    const htmlDecode = document.querySelector("#htmlDecode");
+    const base64Decode = document.querySelector("#base64Decode");
+    const matchCount = document.querySelector("#matchCount");
+    const lineCount = document.querySelector("#lineCount");
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder("utf-8", { fatal: false });
+
+    const presets = {
+      common: "(?:flag|ctf|FLAG|CTF)\\{[^\\r\\n{}]{1,200}\\}",
+      braces: "[A-Za-z0-9_-]{2,32}\\{[^\\r\\n{}]{1,300}\\}",
+      md5: "\\b[a-fA-F0-9]{32}\\b"
+    };
+
+    let currentMatches = [];
+
+    function leftRotate(value, amount) {
+      return (value << amount) | (value >>> (32 - amount));
+    }
+
+    function toHexWord(value) {
+      let out = "";
+      for (let i = 0; i < 4; i += 1) {
+        out += ((value >>> (i * 8)) & 0xff).toString(16).padStart(2, "0");
+      }
+      return out;
+    }
+
+    function md5(input) {
+      const bytes = Array.from(encoder.encode(input));
+      const bitLength = bytes.length * 8;
+      bytes.push(0x80);
+      while (bytes.length % 64 !== 56) bytes.push(0);
+      for (let i = 0; i < 8; i += 1) {
+        bytes.push(Math.floor(bitLength / Math.pow(2, i * 8)) & 0xff);
+      }
+
+      let a0 = 0x67452301;
+      let b0 = 0xefcdab89;
+      let c0 = 0x98badcfe;
+      let d0 = 0x10325476;
+
+      const s = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+      ];
+      const k = Array.from({ length: 64 }, (_, i) =>
+        Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32)
+      );
+
+      for (let offset = 0; offset < bytes.length; offset += 64) {
+        const m = [];
+        for (let i = 0; i < 16; i += 1) {
+          const j = offset + i * 4;
+          m[i] = bytes[j] | (bytes[j + 1] << 8) | (bytes[j + 2] << 16) | (bytes[j + 3] << 24);
+        }
+
+        let a = a0;
+        let b = b0;
+        let c = c0;
+        let d = d0;
+
+        for (let i = 0; i < 64; i += 1) {
+          let f;
+          let g;
+          if (i < 16) {
+            f = (b & c) | (~b & d);
+            g = i;
+          } else if (i < 32) {
+            f = (d & b) | (~d & c);
+            g = (5 * i + 1) % 16;
+          } else if (i < 48) {
+            f = b ^ c ^ d;
+            g = (3 * i + 5) % 16;
+          } else {
+            f = c ^ (b | ~d);
+            g = (7 * i) % 16;
+          }
+
+          const temp = d;
+          d = c;
+          c = b;
+          b = (b + leftRotate((a + f + k[i] + m[g]) >>> 0, s[i])) >>> 0;
+          a = temp;
+        }
+
+        a0 = (a0 + a) >>> 0;
+        b0 = (b0 + b) >>> 0;
+        c0 = (c0 + c) >>> 0;
+        d0 = (d0 + d) >>> 0;
+      }
+
+      return toHexWord(a0) + toHexWord(b0) + toHexWord(c0) + toHexWord(d0);
+    }
+
+    function decodeHtml(value) {
+      const area = document.createElement("textarea");
+      area.innerHTML = value;
+      return area.value;
+    }
+
+    function safeUrlDecode(value) {
+      try {
+        return decodeURIComponent(value);
+      } catch {
+        return value.replace(/(?:%[0-9a-fA-F]{2})+/g, (part) => {
+          try {
+            return decodeURIComponent(part);
+          } catch {
+            return part;
+          }
+        });
+      }
+    }
+
+    function safeBase64DecodeToken(value) {
+      let clean = value.replace(/-/g, "+").replace(/_/g, "/");
+      if (clean.length % 4 === 1) return "";
+      while (clean.length % 4 !== 0) clean += "=";
+
+      try {
+        const binary = atob(clean);
+        const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+        return decoder.decode(bytes);
+      } catch {
+        return "";
+      }
+    }
+
+    function getLineNumber(text, index) {
+      return text.slice(0, index).split(/\r\n|\r|\n/).length;
+    }
+
+    function collectCandidates(text) {
+      const candidates = [{ label: "原文", text, offset: 0 }];
+      if (urlDecode.checked) {
+        const decoded = safeUrlDecode(text);
+        if (decoded !== text) candidates.push({ label: "URL 解码", text: decoded, offset: 0 });
+      }
+      if (htmlDecode.checked) {
+        const decoded = decodeHtml(text);
+        if (decoded !== text) candidates.push({ label: "HTML 解码", text: decoded, offset: 0 });
+      }
+      if (base64Decode.checked) {
+        const seenDecoded = new Set();
+        const tokenRegex = /[A-Za-z0-9+/_-]{8,}={0,2}/g;
+        let token;
+        while ((token = tokenRegex.exec(text)) !== null) {
+          const decoded = safeBase64DecodeToken(token[0]);
+          if (!decoded || seenDecoded.has(decoded)) continue;
+          if (!/(?:flag|ctf|\{)/i.test(decoded)) continue;
+          seenDecoded.add(decoded);
+          candidates.push({ label: "Base64 解码", text: decoded, offset: 0 });
+        }
+      }
+      return candidates;
+    }
+
+    function extract() {
+      const text = source.value;
+      const lines = text ? text.split(/\r\n|\r|\n/).length : 0;
+      sourceMeta.textContent = `${text.length} 字符 · ${lines} 行`;
+      lineCount.textContent = lines;
+
+      if (!text) {
+        currentMatches = [];
+        render();
+        status.textContent = "等待输入";
+        status.className = "meta";
+        return;
+      }
+
+      const flags = "g" + (ignoreCase.checked ? "i" : "");
+      let regex;
+      try {
+        regex = new RegExp(customPattern.value, flags);
+      } catch (error) {
+        currentMatches = [];
+        render();
+        status.textContent = "正则错误：" + error.message;
+        status.className = "meta warn";
+        return;
+      }
+
+      const seen = new Set();
+      const matches = [];
+      for (const candidate of collectCandidates(text)) {
+        regex.lastIndex = 0;
+        let match;
+        while ((match = regex.exec(candidate.text)) !== null) {
+          const value = match[0];
+          const key = ignoreCase.checked ? value.toLowerCase() : value;
+          if (!uniqueOnly.checked || !seen.has(key)) {
+            seen.add(key);
+            matches.push({
+              value,
+              source: candidate.label,
+              index: match.index,
+              line: getLineNumber(candidate.text, match.index),
+              md5: md5(value)
+            });
+          }
+          if (match[0] === "") regex.lastIndex += 1;
+        }
+      }
+
+      currentMatches = matches;
+      render();
+      status.textContent = matches.length ? `已提取 ${matches.length} 个结果` : "没有匹配到结果";
+      status.className = matches.length ? "meta ok" : "meta warn";
+    }
+
+    function render() {
+      matchCount.textContent = currentMatches.length;
+      if (!currentMatches.length) {
+        resultList.innerHTML = '<div class="empty">暂无结果</div>';
+        return;
+      }
+
+      resultList.innerHTML = currentMatches.map((item, index) => `
+        <article class="result-card">
+          <div class="result-top">
+            <div class="flag-text">${escapeHtml(item.value)}</div>
+            <button class="small" data-copy-index="${index}">复制</button>
+          </div>
+          <div class="flag-meta">
+            <span>来源：${item.source} · 第 ${item.line} 行 · 位置 ${item.index}</span>
+            <span>MD5：${item.md5}</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function copyText(text) {
+      if (!text) return false;
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+      const helper = document.createElement("textarea");
+      helper.value = text;
+      helper.style.position = "fixed";
+      helper.style.left = "-9999px";
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand("copy");
+      helper.remove();
+      return true;
+    }
+
+    function setPreset(value) {
+      if (presets[value]) customPattern.value = presets[value];
+      customPattern.disabled = value !== "custom";
+      extract();
+    }
+
+    source.addEventListener("input", extract);
+    customPattern.addEventListener("input", extract);
+    ignoreCase.addEventListener("change", extract);
+    uniqueOnly.addEventListener("change", extract);
+    urlDecode.addEventListener("change", extract);
+    htmlDecode.addEventListener("change", extract);
+    base64Decode.addEventListener("change", extract);
+    preset.addEventListener("change", () => setPreset(preset.value));
+
+    document.querySelector("#sample").addEventListener("click", () => {
+      source.value = [
+        "HTTP/1.1 200 OK",
+        "Set-Cookie: token=abc",
+        "body: welcome, nothing here",
+        "hint: %66%6c%61%67%7b%75%72%6c%5f%64%65%63%6f%64%65%7d",
+        "html: ctf&#123;html_entity_ok&#125;",
+        "base64: ZmxhZ3tiYXNlNjRfZGVjb2RlfQ==",
+        "real: FLAG{extract_me_2026}",
+        "md5-like: 5d41402abc4b2a76b9719d911017c592"
+      ].join("\n");
+      extract();
+      source.focus();
+    });
+
+    document.querySelector("#clear").addEventListener("click", () => {
+      source.value = "";
+      extract();
+      source.focus();
+    });
+
+    document.querySelector("#copyFlags").addEventListener("click", async () => {
+      const text = currentMatches.map((item) => item.value).join("\n");
+      if (await copyText(text)) {
+        status.textContent = "已复制全部结果";
+        status.className = "meta ok";
+      }
+    });
+
+    document.querySelector("#copyMd5").addEventListener("click", async () => {
+      const text = currentMatches.map((item) => item.md5).join("\n");
+      if (await copyText(text)) {
+        status.textContent = "已复制 MD5 列表";
+        status.className = "meta ok";
+      }
+    });
+
+    document.addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-copy-index]");
+      if (!button) return;
+      const item = currentMatches[Number(button.dataset.copyIndex)];
+      if (!item) return;
+      if (await copyText(item.value)) {
+        const oldText = button.textContent;
+        button.textContent = "已复制";
+        window.setTimeout(() => {
+          button.textContent = oldText;
+        }, 900);
+      }
+    });
+
+    setPreset("common");
+  </script>
+</body>
+</html>
